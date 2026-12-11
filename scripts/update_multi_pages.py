@@ -28,9 +28,9 @@ for updated_page in updated_pages:
     # call the page object
     page = course.get_page(page_url)
 
-    os.chdir(MY_PAGES)
+    markdown_path = os.path.join(MY_PAGES, file_name)
     try:
-        with open(file_name, "r", encoding="utf-8") as input_file:
+        with open(markdown_path, "r", encoding="utf-8") as input_file:
             text = input_file.read()
         updated_body = markdown.markdown(text, extensions=['sane_lists'])
     except FileNotFoundError:
@@ -40,7 +40,7 @@ for updated_page in updated_pages:
         continue
 
     # Scan and upload local assets, replacing their URLs
-    updated_body = upload_and_replace_assets(updated_body, course, MY_PAGES)
+    updated_body = upload_and_replace_assets(updated_body, course, os.path.dirname(markdown_path))
 
     page.edit(wiki_page={
         "body": updated_body}

@@ -5,13 +5,7 @@
 
 import _venv
 import os
-import sys
-
-try:
-    import markdown
-except:
-    print("Please install markdown")
-    sys.exit(0)
+import markdown
 from _client import get_canvas_and_course, API_URL, COURSE_NUM, MY_DISCUSSIONS
 
 canvas, course = get_canvas_and_course()
@@ -44,7 +38,7 @@ for discussion in discussions:
     topic = course.get_discussion_topic(discussion_id)
     topic.update(message=message)
 
-    updated_url = API_URL + "/courses/" + str(COURSE_NUM) + "/discussion_topics/" + discussion_id
+    updated_url = API_URL + "/courses/" + str(COURSE_NUM) + "/discussion_topics/" + str(discussion_id)
     print("Updated: ", updated_url)
 
 if not_found != "":

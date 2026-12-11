@@ -1,3 +1,3 @@
-Create a markdown file for each page.
+Create a Markdown file for each Canvas page here.
 
-Use static urls for images and embed video code.
+Use hosted image URLs, local relative image paths, or embedded video code. Page creation and update commands upload local images to Canvas.

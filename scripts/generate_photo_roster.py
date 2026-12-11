@@ -1,11 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Canvas photo roster page using scripts/_credentials.py.
-
-This script is intended to run from the scripts/ folder and read:
-- API_URL
-- API_KEY
-- COURSE_NUM
-"""
+"""Generate a local photo roster using the course's Canvas profile."""
 
 import _venv
 import argparse
@@ -64,15 +58,19 @@ def require_value(name: str, value: Optional[str]) -> str:
     raise ValueError(f"Missing required value: {name}")
 
 
+def roster_request(url: str, token: str) -> Request:
+    req = Request(url, headers={"User-Agent": "photo-roster-generator-v2/1.0"})
+    canvas = urlparse(API_URL)
+    target = urlparse(url)
+    # Avatar URLs and redirects can point outside Canvas.
+    if (target.scheme, target.netloc) == (canvas.scheme, canvas.netloc):
+        req.add_unredirected_header("Authorization", f"Bearer {token}")
+    return req
+
+
 def api_get_json(url: str, token: str, timeout: int) -> tuple[Any, dict]:
-    req = Request(
-        url,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/json",
-            "User-Agent": "photo-roster-generator-v2/1.0",
-        },
-    )
+    req = roster_request(url, token)
+    req.add_header("Accept", "application/json")
     with urlopen(req, timeout=timeout) as resp:
         raw = resp.read().decode("utf-8")
         data = json.loads(raw)
@@ -160,14 +158,10 @@ def detect_extension(url: str) -> str:
 
 
 def download_image(url: str, token: str, target_path: Path, timeout: int) -> bool:
-    req = Request(
-        url,
-        headers={
-            "Authorization": f"Bearer {token}",
-            "User-Agent": "photo-roster-generator-v2/1.0",
-        },
-    )
     try:
+        req = roster_request(url, token)
+        if req.type not in {"http", "https"}:
+            return False
         with urlopen(req, timeout=timeout) as resp:
             target_path.write_bytes(resp.read())
         return True
@@ -326,7 +320,7 @@ def main() -> int:
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         print(
-            "Tip: set API_URL/API_KEY/COURSE_NUM in scripts/_credentials.py.",
+            "Run setup_course.py to configure this course and its Canvas profile.",
             file=sys.stderr,
         )
         return 2

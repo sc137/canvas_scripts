@@ -72,7 +72,6 @@ def main():
     if not MODULE_ITEMS:
         sys.exit("No module items configured. Add items to MODULE_ITEMS first.")
 
-    canvas, _ = get_canvas_and_course()
     _, course = get_canvas_and_course()
     print("Selected course: \n", course.name)
     print()

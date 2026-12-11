@@ -6,13 +6,7 @@
 
 import _venv
 import os
-import sys
-
-try:
-    import markdown
-except:
-    print("Please install markdown")
-    sys.exit(0)
+import markdown
 from _client import get_canvas_and_course, upload_and_replace_assets, MY_ANNOUNCEMENTS
 
 canvas, course = get_canvas_and_course()

@@ -66,8 +66,8 @@ def upload_and_replace_assets(html_content, course, markdown_dir):
         # Resolve local path relative to markdown file directory
         local_path = os.path.join(markdown_dir, src)
         if not os.path.exists(local_path):
-            # Fallback to repo root or absolute path
-            local_path = os.path.abspath(src)
+            # Resolve course-level assets independently of the launch directory.
+            local_path = os.path.join(MY_PATH, src)
 
         if os.path.exists(local_path) and os.path.isfile(local_path):
             print(f"  [+] Uploading local asset: {src} -> Canvas folder 'uploaded_assets'...")
@@ -81,7 +81,7 @@ def upload_and_replace_assets(html_content, course, markdown_dir):
                         html_content = html_content.replace(src, canvas_url)
                         print(f"  [+] Replaced URL in HTML: {canvas_url}")
                     else:
-                        print(f"  [-] Failed to extract File ID from Canvas response.")
+                        print("  [-] Failed to extract File ID from Canvas response.")
                 else:
                     print(f"  [-] Upload rejected by Canvas for: {src}")
             except Exception as e:

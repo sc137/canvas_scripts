@@ -2,33 +2,27 @@
 # setup_course.py
 # Interactive setup script for Canvas course credentials
 
+import argparse
 import os
 import sys
-import subprocess
 from getpass import getpass
+from pathlib import Path
 from urllib.parse import urlparse
 
-def ensure_venv():
-    root_dir = os.path.dirname(os.path.abspath(__file__))
-    venv_dir = os.path.join(root_dir, 'venv')
-    venv_python = os.path.join(venv_dir, 'bin', 'python')
-    if os.name == 'nt':
-        venv_python = os.path.join(venv_dir, 'Scripts', 'python.exe')
-        
-    # Check if we are running from the venv
-    if os.path.abspath(sys.executable) != os.path.abspath(venv_python):
-        print("=> Ensuring virtual environment exists...")
-        if not os.path.exists(venv_dir):
-            subprocess.check_call([sys.executable, "-m", "venv", "venv"])
-        
-        print("=> Installing/Updating dependencies...")
-        subprocess.check_call([venv_python, "-m", "pip", "install", "-r", "requirements.txt", "--quiet"])
-        
-        print("=> Restarting setup inside virtual environment...\n")
-        os.execv(venv_python, [venv_python] + sys.argv)
 
 def main():
-    ensure_venv()
+    parser = argparse.ArgumentParser(description="Set up Canvas course scripts.")
+    parser.add_argument("--venv-only", action="store_true",
+                        help="Check and repair the shared environment without configuring Canvas.")
+    args = parser.parse_args()
+
+    scripts_dir = Path(__file__).resolve().parent / "scripts"
+    sys.path.insert(0, str(scripts_dir))
+    import _venv
+
+    if args.venv_only:
+        print(f"Canvas environment ready at {_venv.VENV}")
+        return
 
     print("=========================================")
     print(" Canvas Scripts - Course Setup Onboarding")
@@ -36,20 +30,13 @@ def main():
     print("This script will help you configure your local course credentials.")
     print("It will generate the '_credentials.py' file required by the other scripts.\n")
 
-    # Auto-detect root dir
-    root_dir = os.path.dirname(os.path.abspath(__file__)) + '/'
-    scripts_dir = os.path.join(root_dir, 'scripts')
-    if scripts_dir not in sys.path:
-        sys.path.insert(0, scripts_dir)
-
     from _profiles import get_profile_file, load_profiles, save_profile
     
     existing_creds = {}
-    cred_file = os.path.join(root_dir, 'scripts', '_credentials.py')
+    cred_file = scripts_dir / '_credentials.py'
     if os.path.exists(cred_file):
         try:
             import _credentials
-            existing_creds['MY_PATH'] = getattr(_credentials, 'MY_PATH', root_dir)
             existing_creds['API_URL'] = getattr(_credentials, 'API_URL', '')
             existing_creds['API_KEY'] = getattr(_credentials, 'API_KEY', '')
             existing_creds['CANVAS_PROFILE'] = getattr(_credentials, 'CANVAS_PROFILE', '')
@@ -58,18 +45,8 @@ def main():
         except Exception:
             pass
 
-    # 1. Path
-    print("1. Local Course Path")
-    default_path = existing_creds.get('MY_PATH', root_dir)
-    print(f"Default: {default_path}")
-    my_path = input("Press Enter to accept, or type the full path: ").strip()
-    if not my_path:
-        my_path = default_path
-    if not my_path.endswith('/'):
-        my_path += '/'
-
-    # 2. Profile
-    print("\n2. Canvas Connection Profile")
+    # 1. Profile
+    print("\n1. Canvas Connection Profile")
     profile_file = get_profile_file()
     try:
         profiles = load_profiles(profile_file)
@@ -98,8 +75,8 @@ def main():
 
     selected_profile = profiles.get(profile_name, {})
 
-    # 3. API_URL
-    print("\n3. Canvas API URL")
+    # 2. API_URL
+    print("\n2. Canvas API URL")
     print("Example: https://example.instructure.com")
     default_url = (
         os.environ.get('CANVAS_API_URL', '').strip()
@@ -113,8 +90,8 @@ def main():
         api_url = default_url
     api_url = api_url.rstrip('/')
 
-    # 4. API_KEY
-    print("\n4. Canvas API Key")
+    # 3. API_KEY
+    print("\n3. Canvas API Key")
     print("Go to your Canvas profile Settings -> 'New Access Token' to generate this.")
     process_key = os.environ.get('CANVAS_API_KEY', '').strip()
     local_key = selected_profile.get('api_key', '')
@@ -137,8 +114,8 @@ def main():
         print("An API key is required.")
         api_key = getpass("API Key (input hidden): ").strip()
 
-    # 5. COURSE_NUM
-    print("\n5. Course Number")
+    # 4. COURSE_NUM
+    print("\n4. Course Number")
     print("Example: For https://example.instructure.com/courses/123456, enter 123456")
     default_course = existing_creds.get('COURSE_NUM', '')
     if default_course:
@@ -170,9 +147,6 @@ def main():
         user_id = current_user.id
         print(f"  [+] Successfully verified User: {current_user.name} (ID: {user_id})")
         
-    except ImportError:
-        print("\nWARNING: canvasapi module is not installed. Please run 'python3 -m pip install -r requirements.txt'")
-        print("We will save your credentials without verification.")
     except Exception as e:
         print(f"\nFailed to verify connection to Canvas: {e}")
         print("Please double check your API URL, Key, and Course Number.")
@@ -187,9 +161,6 @@ def main():
     saved_profile_file = save_profile(profile_name, api_url, api_key, profile_file)
     print(f"Saved Canvas profile '{profile_name}' in {saved_profile_file}.")
 
-    # Write to _credentials.py
-    cred_file = os.path.join(root_dir, 'scripts', '_credentials.py')
-    
     print(f"\nWriting credentials to {cred_file}...")
     try:
         with open(cred_file, 'w', encoding='utf-8') as f:
@@ -198,7 +169,7 @@ def main():
             f.write("# Generated by setup_course.py\n\n")
             f.write("import os\n")
             f.write("from _profiles import load_canvas_profile\n\n")
-            f.write(f'MY_PATH = {my_path!r}\n')
+            f.write('MY_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.sep\n')
             f.write('MY_PAGES = MY_PATH + "pages/"\n')
             f.write('MY_ANNOUNCEMENTS = MY_PATH + "announcements/"\n')
             f.write('MY_DISCUSSIONS = MY_PATH + "discussions/"\n')

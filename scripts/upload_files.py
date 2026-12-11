@@ -85,7 +85,7 @@ def main():
             fail_count += 1
 
     print("\n" + "=" * 30)
-    print(f"Upload complete!")
+    print("Upload complete!")
     print(f"Successfully uploaded: {success_count}")
     print(f"Failed uploads:        {fail_count}")
     print("=" * 30)

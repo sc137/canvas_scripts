@@ -39,7 +39,7 @@ except Exception:
 DEFAULT_OUTPUT_DIR = (
     str(Path(DEFAULT_COURSE_PATH) / "gradebook_export")
     if DEFAULT_COURSE_PATH
-    else "gradebook_export"
+    else str(Path(__file__).resolve().parent.parent / "gradebook_export")
 )
 
 
@@ -143,7 +143,6 @@ def build_gradebook(
         if submission.get("assignment_id") in assignments_by_id
     }
 
-    students = [student_from_enrollment(enrollment) for enrollment in enrollments]
     long_rows: list[dict[str, Any]] = []
     wide_rows: list[dict[str, Any]] = []
     total_rows: list[dict[str, Any]] = []
@@ -227,6 +226,11 @@ def total_row_from_enrollment(
     enrollment: dict[str, Any], student: dict[str, Any]
 ) -> dict[str, Any]:
     grades = enrollment.get("grades") or {}
+
+    def unposted(field):
+        value = grades.get(field)
+        return enrollment.get(field) if value is None else value
+
     return {
         **student,
         "section_id": enrollment.get("course_section_id"),
@@ -237,14 +241,10 @@ def total_row_from_enrollment(
         "final_score": grades.get("final_score"),
         "final_grade": grades.get("final_grade"),
         "current_points": grades.get("current_points"),
-        "unposted_current_score": grades.get("unposted_current_score")
-        or enrollment.get("unposted_current_score"),
-        "unposted_current_grade": grades.get("unposted_current_grade")
-        or enrollment.get("unposted_current_grade"),
-        "unposted_final_score": grades.get("unposted_final_score")
-        or enrollment.get("unposted_final_score"),
-        "unposted_final_grade": grades.get("unposted_final_grade")
-        or enrollment.get("unposted_final_grade"),
+        "unposted_current_score": unposted("unposted_current_score"),
+        "unposted_current_grade": unposted("unposted_current_grade"),
+        "unposted_final_score": unposted("unposted_final_score"),
+        "unposted_final_grade": unposted("unposted_final_grade"),
         "unposted_current_points": grades.get("unposted_current_points"),
         "override_score": enrollment.get("override_score"),
         "override_grade": enrollment.get("override_grade"),
@@ -347,7 +347,7 @@ def write_parquet_outputs(
     if importlib.util.find_spec("pandas") is None:
         raise RuntimeError(
             "Parquet output requires pandas plus pyarrow or fastparquet. "
-            "Install them in this environment or rerun without --parquet."
+            "Run setup_course.py --venv-only or rerun without --parquet."
         )
 
     import pandas as pd
@@ -396,7 +396,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
         default=DEFAULT_OUTPUT_DIR,
         help=(
             "Root directory for gradebook exports. By default, each run writes "
-            "to a timestamped subdirectory inside this directory."
+            "to a YYYY-MM-DD subdirectory, replacing any earlier export that day."
         ),
     )
     parser.add_argument(

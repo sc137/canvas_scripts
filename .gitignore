@@ -5,3 +5,6 @@ __pycache__/
 scripts/_credentials.py
 venv/
 archives/
+/Photo_Roster/
+/gradebook_export/*
+!/gradebook_export/README.md

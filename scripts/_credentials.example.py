@@ -8,9 +8,8 @@ import os
 
 from _profiles import load_canvas_profile
 
-# Set your system path to this course folder.
-# Include the trailing slash.
-MY_PATH = "/path/to/your/course/folder/"
+# Resolve the course folder on this computer, including a trailing separator.
+MY_PATH = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.sep
 MY_PAGES = MY_PATH + "pages/"
 MY_ANNOUNCEMENTS = MY_PATH + "announcements/"
 MY_DISCUSSIONS = MY_PATH + "discussions/"

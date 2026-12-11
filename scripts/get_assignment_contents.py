@@ -6,12 +6,7 @@
 import _venv
 import os
 import re
-import sys
-
-try:
-    import html2text
-except ImportError:
-    sys.exit('dependency needed: $ pip3 install html2text')
+import html2text
 
 from _client import get_canvas_and_course, MY_ASSIGNMENTS
 

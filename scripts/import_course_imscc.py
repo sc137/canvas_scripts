@@ -57,8 +57,8 @@ def main():
     print("\n" + "!" * 50)
     print(" WARNING: DANGEROUS OPERATION")
     print("!" * 50)
-    print(f"You are about to import a full course archive into:")
-    print(f"COURSE: {course.name} (ID: {COURSE_NUM})")
+    print("You are about to import a full course archive into:")
+    print(f"COURSE: {course.name} (ID: {course.id})")
     print(f"FILE:   {os.path.basename(filepath)}")
     print("This may overwrite existing course content or create duplicates.")
     
@@ -87,7 +87,7 @@ def main():
                 
             print("Upload complete! Canvas is now unpacking the course.")
         else:
-            print("Warning: Canvas did not return an upload URL in pre_attachment. It's possible the library handles this differently.")
+            sys.exit("Canvas did not return upload information. No archive was uploaded.")
             
         print("Polling migration status...")
         while True:
